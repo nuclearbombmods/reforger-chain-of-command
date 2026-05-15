@@ -118,6 +118,11 @@ class AiBridge_EffectsPoller
 			ok = AiBridge_TtsPlayback.Play(e);
 			if (!ok) err = "tts playback unavailable";
 		}
+		else if (e.kind == "outpost_build")
+		{
+			ok = AiBridge_OutpostDispatcher.Apply(e);
+			if (!ok) err = "outpost dispatcher refused";
+		}
 		else
 		{
 			err = "unknown kind: " + e.kind;

@@ -20,6 +20,10 @@ export type Territory = {
   name: string
   owner: string                       // faction key, or "" for contested/neutral
   lastChangedAt: number
+  // Phase 4 (depot/logistics): optional world position. When present, the
+  // depot module can measure distance from a friendly territory to a requester
+  // and use it as a spawn origin. Older snapshots without position load fine.
+  position?: [number, number, number]
 }
 
 export type UnitAttrition = {
@@ -98,12 +102,20 @@ export function flush(): void {
 
 // ----------------- Territories -----------------
 
-export function setTerritoryOwner(pointId: string, name: string, owner: string): Territory {
+export function setTerritoryOwner(
+  pointId: string,
+  name: string,
+  owner: string,
+  position?: [number, number, number]
+): Territory {
+  const prev = state.territories[pointId]
   const t: Territory = {
     pointId,
     name,
     owner,
     lastChangedAt: Date.now(),
+    // Preserve a previously-recorded position if the new POST omitted it.
+    position: position ?? prev?.position,
   }
   state.territories[pointId] = t
   scheduleWrite()

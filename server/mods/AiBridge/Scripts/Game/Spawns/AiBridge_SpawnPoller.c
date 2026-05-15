@@ -19,7 +19,14 @@ class AiBridge_SpawnPollerCallback
 			{
 				AiBridge_JsonApprovedSpawn s = resp.spawns[i];
 				if (!s || s.id.Length() == 0) continue;
-				AiBridge_SpawnPoller.DispatchSpawn(s.id, s.requestFrom, s.count);
+				vector originPos = vector.Zero;
+				bool haveOrigin = false;
+				if (s.originPos && s.originPos.Count() >= 3)
+				{
+					originPos = Vector(s.originPos[0], s.originPos[1], s.originPos[2]);
+					haveOrigin = true;
+				}
+				AiBridge_SpawnPoller.DispatchSpawn(s.id, s.requestFrom, s.count, haveOrigin, originPos);
 				spawnCount++;
 			}
 		}
@@ -31,7 +38,14 @@ class AiBridge_SpawnPollerCallback
 			{
 				AiBridge_JsonApprovedTransport t = resp.transports[j];
 				if (!t || t.id.Length() == 0) continue;
-				AiBridge_SpawnPoller.DispatchTransport(t.id, t.requestFrom, t.kind, t.units);
+				vector tOrigin = vector.Zero;
+				bool tHaveOrigin = false;
+				if (t.originPos && t.originPos.Count() >= 3)
+				{
+					tOrigin = Vector(t.originPos[0], t.originPos[1], t.originPos[2]);
+					tHaveOrigin = true;
+				}
+				AiBridge_SpawnPoller.DispatchTransport(t.id, t.requestFrom, t.kind, t.units, tHaveOrigin, tOrigin);
 				transportCount++;
 			}
 		}
@@ -70,7 +84,10 @@ class AiBridge_SpawnPoller
 
 	// Spawn `count` soldiers near the requesting unit and add them to its
 	// AIGroup. SpawnEntityPrefab + AddAIEntityToGroup is the confirmed pattern.
-	static void DispatchSpawn(string id, string requestFrom, int count)
+	// Phase 4 (depot): if the sidecar told us an origin position, spawn there
+	// instead of on top of the requester. Stock AI will move them toward the
+	// rest of the squad as soon as they're added to the group.
+	static void DispatchSpawn(string id, string requestFrom, int count, bool haveOrigin, vector originPos)
 	{
 		Print(string.Format("[AiBridge] DispatchSpawn id=%1 count=%2 for=%3", id, count, requestFrom));
 
@@ -93,7 +110,11 @@ class AiBridge_SpawnPoller
 			return;
 		}
 
-		vector spawnPos = b.group.GetOrigin();
+		vector spawnPos;
+		if (haveOrigin)
+			spawnPos = originPos;
+		else
+			spawnPos = b.group.GetOrigin();
 		int spawned = 0;
 		for (int i = 0; i < count; i++)
 		{
@@ -124,7 +145,10 @@ class AiBridge_SpawnPoller
 	// Spawn a vehicle of the requested kind near the requesting commander's
 	// group and queue it as a transport asset. The receiving commander will
 	// mount/drive via their own LLM tick (`mount_vehicle` then `drive_to`).
-	static void DispatchTransport(string id, string requestFrom, string kind, int units)
+	// Phase 4 (depot): if the sidecar told us an origin, spawn the vehicle at
+	// that friendly base/outpost — the AI driver will move it toward the
+	// requester when given a drive_to. Falls back to requester+25z otherwise.
+	static void DispatchTransport(string id, string requestFrom, string kind, int units, bool haveOrigin, vector originPos)
 	{
 		Print(string.Format("[AiBridge] DispatchTransport id=%1 kind=%2 units=%3 for=%4", id, kind, units, requestFrom));
 
@@ -153,13 +177,15 @@ class AiBridge_SpawnPoller
 			return;
 		}
 
-		// Spawn ~25 m forward of the requester so the vehicle isn't on top of
-		// the squad. Caller's LLM will issue mount_vehicle then drive_to.
-		vector reqPos = b.group.GetOrigin();
+		vector spawnAt;
+		if (haveOrigin)
+			spawnAt = originPos;
+		else
+			spawnAt = b.group.GetOrigin() + Vector(0, 0, 25);
 		EntitySpawnParams params = new EntitySpawnParams();
 		params.TransformMode = ETransformMode.WORLD;
 		Math3D.MatrixIdentity4(params.Transform);
-		params.Transform[3] = reqPos + Vector(0, 0, 25);
+		params.Transform[3] = spawnAt;
 
 		IEntity veh = GetGame().SpawnEntityPrefab(res, GetGame().GetWorld(), params);
 		bool ok = (veh != null);

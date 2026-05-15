@@ -39,6 +39,14 @@ class AiBridge_JsonEffectSpec : JsonApiStruct
 	string ttsKind;
 	string relativeUrl;
 
+	// Phase 4 (depot/logistics) — outpost_build. `name` is the callsign, `kind`
+	// is shared with engineer_task (already declared above), `location` reuses
+	// the same field. outpostId is what the dispatcher POSTs back when the
+	// build timer elapses so the sidecar can mark it active.
+	string outpostId;
+	string name;
+	float completeAt;
+
 	void AiBridge_JsonEffectSpec()
 	{
 		RegV("faction");
@@ -60,6 +68,9 @@ class AiBridge_JsonEffectSpec : JsonApiStruct
 		RegV("text");
 		RegV("ttsKind");
 		RegV("relativeUrl");
+		RegV("outpostId");
+		RegV("name");
+		RegV("completeAt");
 	}
 }
 

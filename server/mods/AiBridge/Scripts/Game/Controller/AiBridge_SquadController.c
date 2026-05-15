@@ -193,6 +193,19 @@ class AiBridge_SquadController
 			AiBridge_VehicleManager.ApplyDriveTo(m_group, point, urgency);
 			return true;
 		}
+		// Phase 4 (deeper squad AI control): posture/engagement/formation/suppress.
+		if (cmd.verb == "set_engagement")
+			return AiBridge_PostureApplier.ApplyEngagement(m_group, cmd.spec.mode);
+		if (cmd.verb == "set_stance")
+			return AiBridge_PostureApplier.ApplyStance(m_group, cmd.spec.stance);
+		if (cmd.verb == "set_formation")
+			return AiBridge_PostureApplier.ApplyFormation(m_group, cmd.spec.formation);
+		if (cmd.verb == "suppress_position")
+		{
+			if (!cmd.spec.point || cmd.spec.point.Count() < 3) return false;
+			vector sp = Vector(cmd.spec.point[0], cmd.spec.point[1], cmd.spec.point[2]);
+			return AiBridge_PostureApplier.ApplySuppress(m_group, sp, cmd.spec.durationSec);
+		}
 
 		// Verbs we don't actuate from a squad controller (higher-rank verbs
 		// like issue_order, publish_opord, allocate_ammo, etc. live in the

@@ -12,7 +12,17 @@ import {
   type CommanderState,
 } from './state.js'
 import { isVerbAllowed, AUTO_DEMOTION_THRESHOLD, nextRankDown } from './scope.js'
-import { approveSpawn, approveTransport } from './spawns.js'
+import { approveSpawn, approveTransport, inFlightSpawns, inFlightTransports } from './spawns.js'
+import {
+  quoteSpawnDelivery,
+  quoteTransportDelivery,
+  consumeRiflemen,
+  consumeVehicle,
+  incrementOutstanding,
+  registerOutpost,
+  type Vec3,
+  type Outpost,
+} from './depot.js'
 import {
   publishOpord,
   submitOpordForApproval,
@@ -261,20 +271,63 @@ export async function routeAction(fromCommanderId: string, action: Action): Prom
     } else if (cmd.verb === 'drive_to') {
       console.log(`[vehicle] ${fromCommanderId} drive_to [${cmd.spec.point.join(',')}] ${cmd.spec.urgency}`)
       // No event routing — mod-side reads from the /tick response payload.
+    } else if (cmd.verb === 'set_engagement') {
+      console.log(`[squad-posture] ${fromCommanderId} set_engagement ${cmd.spec.mode}`)
+      // Mod-side AiBridge_SquadController dispatches this from the /tick response.
+    } else if (cmd.verb === 'set_stance') {
+      console.log(`[squad-posture] ${fromCommanderId} set_stance ${cmd.spec.stance}`)
+    } else if (cmd.verb === 'set_formation') {
+      console.log(`[squad-posture] ${fromCommanderId} set_formation ${cmd.spec.formation}`)
+    } else if (cmd.verb === 'suppress_position') {
+      console.log(`[squad-posture] ${fromCommanderId} suppress_position [${cmd.spec.point.join(',')}] dur=${cmd.spec.durationSec}s`)
     } else if (cmd.verb === 'approve_spawn') {
       const requestFromId = resolveTarget(cmd.spec.requestFrom)
       if (!requestFromId) {
         console.warn(`[route] approve_spawn requestFrom unknown '${cmd.spec.requestFrom}' — dropped`)
         continue
       }
-      const rec = approveSpawn(fromCommanderId, requestFromId, cmd.spec.count, cmd.spec.eta, cmd.spec.notes)
-      console.log(`[spawn] ${fromCommanderId} approved ${rec.id}: ${rec.count} men for ${requestFromId}`)
-      // Wake the requester so they know it's been actioned.
+      const requester = getCommander(requestFromId)
+      const requesterPos = (requester?.startPos as Vec3 | undefined) ?? undefined
+      const quote = quoteSpawnDelivery(from.faction, requestFromId, cmd.spec.count, requesterPos)
+      if (!quote.ok) {
+        // Logistics refused — push the reason back to the base CO and the
+        // requester so the LLMs see the constraint and can react.
+        pushEvent(fromCommanderId, {
+          type: 'situation_update',
+          content: `Logistics refused your spawn approval for ${requestFromId}: ${quote.reason}`,
+          data: { kind: 'spawn_refused', requestFrom: requestFromId },
+          ts: Date.now(),
+        })
+        pushEvent(requestFromId, {
+          type: 'situation_update',
+          from: fromCommanderId,
+          content: `Reinforcement request denied by logistics: ${quote.reason}`,
+          data: { kind: 'spawn_refused' },
+          ts: Date.now(),
+        })
+        wokenIds.add(requestFromId)
+        console.warn(`[depot] ${fromCommanderId} approve_spawn for ${requestFromId} refused: ${quote.reason}`)
+        continue
+      }
+      consumeRiflemen(from.faction, cmd.spec.count)
+      incrementOutstanding(requestFromId)
+      const rec = approveSpawn(
+        fromCommanderId,
+        requestFromId,
+        cmd.spec.count,
+        cmd.spec.eta,
+        cmd.spec.notes,
+        { etaMs: quote.etaMs, originName: quote.origin.name, originPos: quote.origin.position }
+      )
+      const etaMin = Math.round(quote.etaMs / 60_000)
+      console.log(
+        `[spawn] ${fromCommanderId} approved ${rec.id}: ${rec.count} men for ${requestFromId} from ${quote.origin.name} ETA ${etaMin}m`
+      )
       pushEvent(requestFromId, {
         type: 'situation_update',
         from: fromCommanderId,
-        content: `Reinforcement approved: ${cmd.spec.count} men inbound${cmd.spec.eta ? ' ETA ' + cmd.spec.eta : ''}.`,
-        data: { kind: 'spawn_approved', spawnId: rec.id, count: rec.count },
+        content: `Reinforcement approved: ${cmd.spec.count} men inbound from ${quote.origin.name}, ETA ${etaMin} min.`,
+        data: { kind: 'spawn_approved', spawnId: rec.id, count: rec.count, originName: quote.origin.name, etaMs: quote.etaMs },
         ts: Date.now(),
       })
       wokenIds.add(requestFromId)
@@ -284,20 +337,47 @@ export async function routeAction(fromCommanderId: string, action: Action): Prom
         console.warn(`[route] approve_transport requestFrom unknown '${cmd.spec.requestFrom}' — dropped`)
         continue
       }
+      const requester = getCommander(requestFromId)
+      const requesterPos = (requester?.startPos as Vec3 | undefined) ?? undefined
+      const quote = quoteTransportDelivery(from.faction, requestFromId, cmd.spec.kind, cmd.spec.units, requesterPos)
+      if (!quote.ok) {
+        pushEvent(fromCommanderId, {
+          type: 'situation_update',
+          content: `Logistics refused your transport approval for ${requestFromId}: ${quote.reason}`,
+          data: { kind: 'transport_refused', requestFrom: requestFromId },
+          ts: Date.now(),
+        })
+        pushEvent(requestFromId, {
+          type: 'situation_update',
+          from: fromCommanderId,
+          content: `Transport request denied by logistics: ${quote.reason}`,
+          data: { kind: 'transport_refused' },
+          ts: Date.now(),
+        })
+        wokenIds.add(requestFromId)
+        console.warn(`[depot] ${fromCommanderId} approve_transport for ${requestFromId} refused: ${quote.reason}`)
+        continue
+      }
+      consumeVehicle(from.faction, cmd.spec.kind)
+      incrementOutstanding(requestFromId)
       const rec = approveTransport(
         fromCommanderId,
         requestFromId,
         cmd.spec.kind,
         cmd.spec.units,
         cmd.spec.eta,
-        cmd.spec.notes
+        cmd.spec.notes,
+        { etaMs: quote.etaMs, originName: quote.origin.name, originPos: quote.origin.position }
       )
-      console.log(`[transport] ${fromCommanderId} approved ${rec.id}: ${rec.kind} for ${requestFromId}`)
+      const etaMin = Math.round(quote.etaMs / 60_000)
+      console.log(
+        `[transport] ${fromCommanderId} approved ${rec.id}: ${rec.kind} for ${requestFromId} from ${quote.origin.name} ETA ${etaMin}m`
+      )
       pushEvent(requestFromId, {
         type: 'situation_update',
         from: fromCommanderId,
-        content: `Transport approved: ${cmd.spec.kind} for ${cmd.spec.units} units${cmd.spec.eta ? ' ETA ' + cmd.spec.eta : ''}.`,
-        data: { kind: 'transport_approved', transportId: rec.id },
+        content: `Transport approved: ${cmd.spec.kind} for ${cmd.spec.units} units from ${quote.origin.name}, ETA ${etaMin} min.`,
+        data: { kind: 'transport_approved', transportId: rec.id, originName: quote.origin.name, etaMs: quote.etaMs },
         ts: Date.now(),
       })
       wokenIds.add(requestFromId)
@@ -762,6 +842,57 @@ export async function routeAction(fromCommanderId: string, action: Action): Prom
           from: fromCommanderId,
           content: `SOF task underway: ${cmd.spec.kind} on ${cmd.spec.objective}${cmd.spec.by ? ' by ' + cmd.spec.by : ''}`,
           data: { eventKind: 'sof_task', ...cmd.spec },
+          ts: Date.now(),
+        })
+        wokenIds.add(from.parent)
+      }
+    } else if (
+      cmd.verb === 'establish_outpost' ||
+      cmd.verb === 'build_field_depot' ||
+      cmd.verb === 'build_repair_point' ||
+      cmd.verb === 'build_aid_station' ||
+      cmd.verb === 'build_helipad'
+    ) {
+      // Phase 4 (depot/logistics): engineer-built friendly origins. We register
+      // the outpost in the depot module immediately so the build queue is
+      // visible in subsequent prompts, then enqueue a game-side effect so the
+      // mod can spawn the matching prefabs at the location after the build
+      // timer elapses. Once the outpost is active, the depot uses it as a
+      // valid spawn origin for reinforcements and transport.
+      const kindMap = {
+        establish_outpost: 'outpost' as const,
+        build_field_depot: 'field_depot' as const,
+        build_repair_point: 'repair_point' as const,
+        build_aid_station: 'aid_station' as const,
+        build_helipad: 'helipad' as const,
+      }
+      const kind = kindMap[cmd.verb as keyof typeof kindMap]
+      const rec: Outpost = registerOutpost(
+        fromCommanderId,
+        from.faction,
+        kind,
+        cmd.spec.name,
+        cmd.spec.location as Vec3
+      )
+      console.log(
+        `[engineer-build] ${fromCommanderId} ${cmd.verb} '${cmd.spec.name}' at ${JSON.stringify(cmd.spec.location)} ETA ${Math.round((rec.completeAt - rec.builtAt) / 60_000)}m`
+      )
+      enqueueEffect('outpost_build', fromCommanderId, {
+        outpostId: rec.id,
+        faction: from.faction,
+        kind,
+        name: cmd.spec.name,
+        location: cmd.spec.location,
+        completeAt: rec.completeAt,
+        notes: cmd.spec.notes ?? '',
+      })
+      // Notify parent (battalion liaison) of the commitment.
+      if (from.parent) {
+        pushEvent(from.parent, {
+          type: 'sitrep',
+          from: fromCommanderId,
+          content: `Engineer construction underway: ${kind} '${cmd.spec.name}' at ${JSON.stringify(cmd.spec.location)}, ETA ${Math.round((rec.completeAt - rec.builtAt) / 60_000)} min.`,
+          data: { eventKind: 'outpost_build', outpostId: rec.id, kind, name: cmd.spec.name },
           ts: Date.now(),
         })
         wokenIds.add(from.parent)

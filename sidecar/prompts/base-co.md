@@ -37,6 +37,13 @@ A single JSON object matching the schema.
   - **Approvals** (responding to field requests):
     - `approve_spawn` (requestFrom, count, eta?, notes?) — formally approve a reinforcement request. This is what actually triggers spawns in-game. `requestFrom` is the commander id of whoever asked.
     - `approve_transport` (requestFrom, kind, units, eta?, notes?) — same for transport requests.
+
+    **Approvals do NOT spawn immediately.** The depot now models reality:
+      - The reserve pool is finite (see the inventory line in your intel summary). Approving 50 men when only 30 are available drains the pool to zero and is refused.
+      - Vehicles deplete the motor pool one per approval and do not replenish automatically.
+      - Each delivery has an ETA computed from class (men ~5 min, truck ~3, APC ~8, helo ~4) plus distance from the nearest friendly origin to the requester. Trucks and APCs travel ~20 m/s, helos ~40 m/s. Long-range approvals genuinely take real minutes.
+      - **Spawns originate from a friendly base or engineer outpost in range of the requester.** If no friendly origin exists within range, the approval is refused and you get a `depot_refused` note. The fix isn't to re-approve — the engineer cell has to push an outpost forward or the line has to take ground first.
+      - Each commander has an outstanding-request cap (see the count in your digest). Approving more once they're at cap is refused. Wait for in-flight items to arrive before stacking more.
   - **Busy work** (you do these proactively, you don't sit around waiting for requests):
     - `allocate_ammo` (toUnit, kind, crates, notes?) — push ammunition forward to a unit on your own initiative. Read the situation; if Ivanov's assault is coming up, allocate small-arms + RPG to Kovalenko's platoon before he asks. `kind` is `small_arms | rocket | mortar | mg | mixed`.
     - `schedule_supply_run` (fromDepot, toUnit, eta, contents) — schedule a supply convoy from FOB Bear (or another depot) to a unit. ETA is text ("1130", "+30min").

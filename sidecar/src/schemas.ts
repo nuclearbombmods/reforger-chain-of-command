@@ -416,6 +416,91 @@ export const EngineerTask = z.object({
   }),
 })
 
+// Phase 4 (depot/logistics): engineer-built friendly origins. Each verb costs
+// build time (handled in depot.ts) and once active becomes a valid spawn origin
+// for reinforcements and transport. This is the "control the area, then more
+// can come in" mechanic — engineers push the logistics envelope forward.
+
+export const EstablishOutpost = z.object({
+  verb: z.literal('establish_outpost'),
+  spec: z.object({
+    name: z.string(),                       // callsign for the new outpost
+    location: Vec3,
+    notes: z.string().optional(),
+  }),
+})
+
+export const BuildFieldDepot = z.object({
+  verb: z.literal('build_field_depot'),
+  spec: z.object({
+    name: z.string(),
+    location: Vec3,
+    notes: z.string().optional(),
+  }),
+})
+
+export const BuildRepairPoint = z.object({
+  verb: z.literal('build_repair_point'),
+  spec: z.object({
+    name: z.string(),
+    location: Vec3,
+    notes: z.string().optional(),
+  }),
+})
+
+export const BuildAidStation = z.object({
+  verb: z.literal('build_aid_station'),
+  spec: z.object({
+    name: z.string(),
+    location: Vec3,
+    notes: z.string().optional(),
+  }),
+})
+
+export const BuildHelipad = z.object({
+  verb: z.literal('build_helipad'),
+  spec: z.object({
+    name: z.string(),
+    location: Vec3,
+    notes: z.string().optional(),
+  }),
+})
+
+// Phase 4 (deeper squad-level AI control). These shape how a squad behaves
+// between waypoints — engagement profile, stance, formation, and an explicit
+// suppression burst on a position. Mod-side appliers map to the relevant
+// AIGroup component settings; ones the build doesn't expose log a clear error
+// and the dispatcher returns false so the LLM is told it didn't take effect.
+
+export const SetEngagement = z.object({
+  verb: z.literal('set_engagement'),
+  spec: z.object({
+    mode: z.enum(['hold_fire', 'return_fire', 'weapons_free']),
+  }),
+})
+
+export const SetStance = z.object({
+  verb: z.literal('set_stance'),
+  spec: z.object({
+    stance: z.enum(['stand', 'crouch', 'prone']),
+  }),
+})
+
+export const SetFormation = z.object({
+  verb: z.literal('set_formation'),
+  spec: z.object({
+    formation: z.enum(['column', 'wedge', 'line', 'vee', 'staggered_column']),
+  }),
+})
+
+export const SuppressPosition = z.object({
+  verb: z.literal('suppress_position'),
+  spec: z.object({
+    point: Vec3,
+    durationSec: z.number().int().positive().max(120).default(20),
+  }),
+})
+
 // Special operations cell — laterally attached to a battalion, off-record.
 
 export const SofTask = z.object({
@@ -493,6 +578,15 @@ export const Command = z.discriminatedUnion('verb', [
   FireForEffect,
   ArmorPosture,
   EngineerTask,
+  EstablishOutpost,
+  BuildFieldDepot,
+  BuildRepairPoint,
+  BuildAidStation,
+  BuildHelipad,
+  SetEngagement,
+  SetStance,
+  SetFormation,
+  SuppressPosition,
   SofTask,
 ])
 export type Command = z.infer<typeof Command>

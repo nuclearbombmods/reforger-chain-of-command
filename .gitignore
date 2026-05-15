@@ -4,11 +4,15 @@ server/reforger-data/
 # Runtime state
 server/profile/
 
-# Workbench-built addon outputs. We DO commit resourceDatabase.rdb so consumers
-# can load the mod on a dedicated server without rebuilding via Workbench.
-# The `packed/` directory is the optional packed-addon output and is too large
-# to ship — consumers can repack via Workbench if they want a .pak.
-server/mods/AiBridge/packed/
+# Workbench-built addon outputs. We DO commit resourceDatabase.rdb AND the
+# packed .pak so consumers can load the mod on a dedicated server without
+# touching Workbench. Workbench scratch artefacts inside packed/ that are
+# not the .pak are still ignored (Doxygen output, intermediate logs, etc).
+!server/mods/AiBridge/packed/
+!server/mods/AiBridge/packed/*.pak
+server/mods/AiBridge/packed/**/!(*.pak)
+server/mods/AiBridge/packed/*.log
+server/mods/AiBridge/packed/*.tmp
 
 # Node
 node_modules/

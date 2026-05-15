@@ -17,6 +17,11 @@ const ALLOWED_VERBS: Record<Rank, ReadonlySet<string>> = {
     'set_squad_waypoint',
     'mount_vehicle',
     'drive_to',
+    // Phase 4: deeper tactical control between waypoints.
+    'set_engagement',
+    'set_stance',
+    'set_formation',
+    'suppress_position',
   ]),
   platoon_lead: new Set([
     'set_squad_waypoint',
@@ -24,6 +29,10 @@ const ALLOWED_VERBS: Record<Rank, ReadonlySet<string>> = {
     'issue_order',
     'mount_vehicle',
     'drive_to',
+    'set_engagement',
+    'set_stance',
+    'set_formation',
+    'suppress_position',
   ]),
   company_co: new Set([
     'set_intent',
@@ -143,6 +152,14 @@ const ALLOWED_VERBS: Record<Rank, ReadonlySet<string>> = {
     'set_intent',
     'request_reinforcement',
     'request_transport',
+    // Phase 4 (depot/logistics): engineer COs extend the friendly-origin
+    // network forward. These verbs build buildings the depot recognises as
+    // valid spawn origins once construction completes.
+    'establish_outpost',
+    'build_field_depot',
+    'build_repair_point',
+    'build_aid_station',
+    'build_helipad',
   ]),
   sof_team_lead: new Set([
     'sof_task',
@@ -150,6 +167,10 @@ const ALLOWED_VERBS: Record<Rank, ReadonlySet<string>> = {
     'mount_vehicle',
     'drive_to',
     'request_helo_extraction',
+    'set_engagement',
+    'set_stance',
+    'set_formation',
+    'suppress_position',
   ]),
 }
 

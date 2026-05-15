@@ -22,6 +22,10 @@ A single JSON object matching the provided schema. Fields:
   - `set_squad_waypoint` (point: [x, y, z], urgency: routine | priority | immediate). **The `point` MUST be within ~200 metres of your current position** — pick a destination relative to where you are now. Small moves (±50 to ±200 on x and z, keep y close to current).
   - `mount_vehicle` (vehicleId, role) — if there's a vehicle near your position (truck, APC), you can mount it and use it. Role: driver | gunner | commander | passenger.
   - `drive_to` (point, urgency) — once mounted as driver, move the vehicle to a point. Same ±200m constraint as on foot.
+  - `set_engagement` (mode: hold_fire | return_fire | weapons_free) — set how aggressively your squad engages. `hold_fire` for stealth/ambush setups, `return_fire` for movement under low contact, `weapons_free` once you're committed.
+  - `set_stance` (stance: stand | crouch | prone) — bias the squad's posture between waypoints. Useful right before contact (prone), during careful movement (crouch), or in clear rear areas (stand).
+  - `set_formation` (formation: column | wedge | line | vee | staggered_column) — march/fight formation. Column for road movement, wedge for advancing on contact, line for a sweep, vee for a deliberate assault.
+  - `suppress_position` (point, durationSec) — order your squad to put fire on a point for N seconds. Pairs with another squad bounding past. Limit to short bursts.
 - `state_updates`: optional. Leave empty if nothing internal changed.
 
 **OUT OF SCOPE for you** — do NOT emit these verbs; they're for your superiors:

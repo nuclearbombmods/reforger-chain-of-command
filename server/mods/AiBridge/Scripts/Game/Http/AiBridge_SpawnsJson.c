@@ -21,12 +21,18 @@ class AiBridge_JsonApprovedSpawn : JsonApiStruct
 	string id;
 	string requestFrom;
 	int count;
+	// Phase 4 (depot/logistics): origin name + position. When present, spawn
+	// at the friendly base/outpost instead of stacking on top of the requester.
+	string originName;
+	ref array<float> originPos;
 
 	void AiBridge_JsonApprovedSpawn()
 	{
 		RegV("id");
 		RegV("requestFrom");
 		RegV("count");
+		RegV("originName");
+		RegV("originPos");
 	}
 }
 
@@ -36,6 +42,8 @@ class AiBridge_JsonApprovedTransport : JsonApiStruct
 	string requestFrom;
 	string kind;
 	int units;
+	string originName;
+	ref array<float> originPos;
 
 	void AiBridge_JsonApprovedTransport()
 	{
@@ -43,6 +51,8 @@ class AiBridge_JsonApprovedTransport : JsonApiStruct
 		RegV("requestFrom");
 		RegV("kind");
 		RegV("units");
+		RegV("originName");
+		RegV("originPos");
 	}
 }
 

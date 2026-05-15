@@ -23,12 +23,18 @@
 // values; the dispatcher branches on `verb`.
 class AiBridge_JsonActionSpec : JsonApiStruct
 {
-	// Position-based commands: set_squad_waypoint, drive_to
+	// Position-based commands: set_squad_waypoint, drive_to, suppress_position
 	ref array<float> point;
 	string urgency;
 	// Vehicle commands: mount_vehicle
 	string vehicleId;
 	string role;
+	// Phase 4 (deeper squad AI control). Each verb reads only the field(s) it
+	// needs; unused fields stay at their default empty/zero values.
+	string mode;        // set_engagement: hold_fire | return_fire | weapons_free
+	string stance;      // set_stance: stand | crouch | prone
+	string formation;   // set_formation: column | wedge | line | vee | staggered_column
+	int durationSec;    // suppress_position
 
 	void AiBridge_JsonActionSpec()
 	{
@@ -36,6 +42,10 @@ class AiBridge_JsonActionSpec : JsonApiStruct
 		RegV("urgency");
 		RegV("vehicleId");
 		RegV("role");
+		RegV("mode");
+		RegV("stance");
+		RegV("formation");
+		RegV("durationSec");
 	}
 }
 

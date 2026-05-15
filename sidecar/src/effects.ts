@@ -14,6 +14,7 @@ export type EffectKind =
   | 'sof_task'
   | 'armor_posture'
   | 'tts_play'
+  | 'outpost_build'
 
 export type EffectRecord = {
   id: string

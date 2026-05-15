@@ -120,6 +120,20 @@ class AiBridge_Config
 	const static string MINEFIELD_PREFAB = "Prefabs/Items/Mines/Mine_TM62M.et";
 	const static string SANDBAG_PREFAB   = "Prefabs/Props/Military/SandbagWall_small.et";
 
+	// Phase 4 (depot / engineer base-extension): prefabs used by the outpost
+	// dispatcher to compose each kind of forward construction. These are the
+	// canonical Reforger stock paths; if a build moves them, update here.
+	const static string OUTPOST_TENT_PREFAB    = "Prefabs/Structures/Military/Tents/USSR_CommandTent.et";
+	const static string OUTPOST_FLAGPOLE_PREFAB = "Prefabs/Structures/Military/Flags/Flagpole.et";
+	const static string DEPOT_AMMO_CRATE_PREFAB = "Prefabs/Items/Storage/AmmoCrate.et";
+	const static string REPAIR_TOOLBOX_PREFAB   = "Prefabs/Items/Storage/Toolbox.et";
+	const static string AID_MEDIC_TENT_PREFAB   = "Prefabs/Structures/Military/Tents/USSR_MedicTent.et";
+	const static string HELIPAD_SMOKE_PREFAB    = "Prefabs/Effects/Smoke/Green_Smoke.et";
+
+	// Phase 4 — sidecar base URL prefix used for /outposts/:id/* callbacks.
+	// Same host as SIDECAR_BASE_URL; lifted into a constant so the outpost
+	// dispatcher can build paths without hand-concatenating strings.
+
 	// Per-faction transport-vehicle prefab. Kind ∈ {truck, apc, helo}.
 	static string VehiclePrefab(string faction, string kind)
 	{

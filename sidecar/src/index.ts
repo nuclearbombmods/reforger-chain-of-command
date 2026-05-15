@@ -29,7 +29,19 @@ import {
   allSpawns,
   allTransports,
   resetSpawnCoordinator,
+  inFlightSpawns,
+  inFlightTransports,
 } from './spawns.js'
+import {
+  getInventory,
+  listOutposts,
+  markOutpostActive,
+  markOutpostDestroyed,
+  decrementOutstanding,
+  resetDepot,
+  startReplenishTimer,
+  renderDepotForFaction,
+} from './depot.js'
 import { promoteReplacement, type PromotionRequest } from './promotion.js'
 import { generateRoster, rosterSummary } from './roster.js'
 import {
@@ -138,6 +150,7 @@ app.post('/scenario/init', async (c) => {
   clearIntercepts()
   clearDeceptionLog()
   clearCommsPostureState()
+  resetDepot()
   const { count } = initScenario(parsed.data)
   console.log(`[scenario] loaded "${parsed.data.name}" with ${count} commanders`)
   return c.json({ ok: true, scenarioId: parsed.data.id, commanders: count })
@@ -173,6 +186,7 @@ app.post('/scenario/load/:id', async (c) => {
   clearIntercepts()
   clearDeceptionLog()
   clearCommsPostureState()
+  resetDepot()
   const { count } = initScenario(merged)
   console.log(`[scenario] loaded "${parsed.data.name}" from disk with ${count} commanders`)
   return c.json({
@@ -206,9 +220,28 @@ app.post('/spawns/:id/complete', async (c) => {
   const id = c.req.param('id')
   const body = (await c.req.json().catch(() => ({}))) as { success?: boolean }
   const success = body.success !== false
-  const ok = id.startsWith('spawn-') ? markSpawnComplete(id, success) : markTransportComplete(id, success)
-  console.log(`[spawn] ${id} completed (success=${success}, ok=${ok})`)
-  return c.json({ ok })
+  // Phase 4 (depot): mark complete returns the record now so we can wake the
+  // requester and decrement their outstanding counter. The LLM sees the arrival
+  // on its next tick instead of having to infer it from silence.
+  const rec = id.startsWith('spawn-') ? markSpawnComplete(id, success) : markTransportComplete(id, success)
+  if (rec) {
+    decrementOutstanding(rec.requestFrom)
+    if (success) {
+      const isSpawn = id.startsWith('spawn-')
+      const summary = isSpawn
+        ? `${(rec as { count: number }).count} men arrived at your position.`
+        : `${(rec as { kind: string }).kind} arrived at your position.`
+      pushEvent(rec.requestFrom, {
+        type: 'situation_update',
+        from: rec.approvedBy,
+        content: summary + (rec.originName ? ` Came from ${rec.originName}.` : ''),
+        data: { kind: isSpawn ? 'spawn_arrived' : 'transport_arrived', id, originName: rec.originName },
+        ts: Date.now(),
+      })
+    }
+  }
+  console.log(`[spawn] ${id} completed (success=${success}, recordFound=${!!rec})`)
+  return c.json({ ok: !!rec })
 })
 
 // ----------------- Phase 3 — game-side effects queue -----------------
@@ -559,9 +592,10 @@ app.post('/campaign/territories', async (c) => {
     pointId?: string
     name?: string
     owner?: string
+    position?: [number, number, number]
   }
   if (!body.pointId || !body.name) return c.json({ error: 'pointId and name required' }, 400)
-  const t = setTerritoryOwner(body.pointId, body.name, body.owner ?? '')
+  const t = setTerritoryOwner(body.pointId, body.name, body.owner ?? '', body.position)
   return c.json({ ok: true, territory: t })
 })
 
@@ -608,6 +642,52 @@ app.get('/campaign/digest/:faction', (c) => {
   const faction = c.req.param('faction')
   return c.json({ faction, digest: renderCampaignForCommander(faction) })
 })
+
+// ----------------- Phase 4 (depot / logistics) -----------------
+//
+// Depot inventory + outpost registry. The mod's outpost dispatcher POSTs to
+// /outposts/:id/active when construction completes and to /outposts/:id/destroyed
+// when an outpost is overrun. /depot/:faction returns the prompt digest so a
+// director can see what the LLM sees.
+
+app.get('/depot/:faction', (c) => {
+  const faction = c.req.param('faction')
+  return c.json({
+    faction,
+    inventory: getInventory(faction),
+    outposts: listOutposts(faction),
+    inFlight: { spawns: inFlightSpawns(), transports: inFlightTransports() },
+    digest: renderDepotForFaction(faction),
+  })
+})
+
+app.get('/outposts', (c) => {
+  return c.json({ outposts: listOutposts() })
+})
+
+app.get('/outposts/:faction', (c) => {
+  const faction = c.req.param('faction')
+  return c.json({ faction, outposts: listOutposts(faction) })
+})
+
+app.post('/outposts/:id/active', (c) => {
+  const id = c.req.param('id')
+  const ok = markOutpostActive(id)
+  console.log(`[depot] outpost ${id} active=${ok}`)
+  return c.json({ ok })
+})
+
+app.post('/outposts/:id/destroyed', (c) => {
+  const id = c.req.param('id')
+  const ok = markOutpostDestroyed(id)
+  console.log(`[depot] outpost ${id} destroyed=${ok}`)
+  return c.json({ ok })
+})
+
+// Boot the replenishment timer once the sidecar is alive. Replenishes the
+// faction rifleman pool slowly (env-configurable rate). Vehicles are not
+// replenished — losses are durable until the engineer cell builds a depot.
+startReplenishTimer()
 
 serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (info) => {
   console.log(`sidecar listening on http://${info.address}:${info.port}`)

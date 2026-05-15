@@ -19,6 +19,9 @@ class AiBridge_TerritorySnapshot
 	string pointId;
 	string name;
 	string owner;
+	// Phase 4 (depot/logistics): cache the world position we last reported so
+	// we only re-POST when something material changed.
+	vector pos;
 }
 
 class AiBridge_AttritionSnapshot
@@ -83,29 +86,36 @@ class AiBridge_CampaignObserver
 			string ownerKey = "";
 			if (f) ownerKey = f.GetFactionKey();
 
+			// Phase 4 (depot): include world position so the sidecar can range-
+			// gate spawn approvals against the requester's location.
+			vector pos = owner.GetOrigin();
+
 			AiBridge_TerritorySnapshot prev = s_lastTerritories.Get(pointId);
 			if (!prev || prev.owner != ownerKey || prev.name != baseName)
 			{
-				PostTerritoryChange(pointId, baseName, ownerKey);
+				PostTerritoryChange(pointId, baseName, ownerKey, pos);
 				AiBridge_TerritorySnapshot snap = new AiBridge_TerritorySnapshot();
 				snap.pointId = pointId;
 				snap.name = baseName;
 				snap.owner = ownerKey;
+				snap.pos = pos;
 				s_lastTerritories.Set(pointId, snap);
 			}
 		}
 	}
 
-	static void PostTerritoryChange(string pointId, string baseName, string owner)
+	static void PostTerritoryChange(string pointId, string baseName, string owner, vector pos)
 	{
 		string body = string.Format(
-			"{\"pointId\":\"%1\",\"name\":\"%2\",\"owner\":\"%3\"}",
+			"{\"pointId\":\"%1\",\"name\":\"%2\",\"owner\":\"%3\",\"position\":[%4,%5,%6]}",
 			AiBridge_JsonUtil.Escape(pointId),
 			AiBridge_JsonUtil.Escape(baseName),
-			AiBridge_JsonUtil.Escape(owner)
+			AiBridge_JsonUtil.Escape(owner),
+			pos[0], pos[1], pos[2]
 		);
 		AiBridge_RestClient.Post("campaign/territories", body);
-		Print(string.Format("[AiBridge] campaign.territory %1 -> %2 (%3)", pointId, owner, baseName));
+		Print(string.Format("[AiBridge] campaign.territory %1 -> %2 (%3) @ [%4,%5,%6]",
+			pointId, owner, baseName, pos[0], pos[1], pos[2]));
 	}
 
 	// ----------------- Attrition -----------------

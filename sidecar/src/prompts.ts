@@ -6,6 +6,8 @@ import { getCommander, nearbyMapFeatures, type CommanderState, type InternalStat
 import type { Observation, IncomingEvent } from './schemas.js'
 import { renderPlanForCommander, renderStrategicConstraintsFor } from './plan.js'
 import { renderCampaignForCommander } from './campaign.js'
+import { renderDepotForFaction, outstandingFor, OUTSTANDING_CAP_VALUE } from './depot.js'
+import { inFlightSpawns, inFlightTransports } from './spawns.js'
 import { renderMemoryForPrompt, renderMemoryForPromptAsync } from './memory.js'
 import { embeddingsEnabled } from './embeddings.js'
 
@@ -167,6 +169,41 @@ export async function buildPrompt(commander: CommanderState, obs: Observation): 
     if (campaignDigest) {
       intelSummary += `\n\n${campaignDigest}`
     }
+  }
+
+  // Phase 4 (depot/logistics): logistics-relevant ranks see the depot digest
+  // (reserves, active friendly origins, constructions in progress). Anyone who
+  // can emit approve_*/request_* benefits from knowing the current pool and
+  // what is already inbound. Field commanders also see what's en route to them
+  // so the LLM stops re-asking for the same thing.
+  const depotAware: Rank[] = [
+    'base_co', 'battalion_co', 'brigade_co', 'division_co', 'general',
+    'engineer_co', 'company_co', 'armor_co', 'platoon_lead',
+  ]
+  if (depotAware.includes(commander.rank)) {
+    const depotDigest = renderDepotForFaction(commander.faction)
+    if (depotDigest) {
+      intelSummary += `\n\n${depotDigest}`
+    }
+  }
+
+  // Per-commander in-flight digest. Cheap to compute; render only if there is
+  // anything actually inbound so we don't add noise to most ticks.
+  const myInflightSpawns = inFlightSpawns().filter((s) => s.requestFrom === commander.id)
+  const myInflightTransports = inFlightTransports().filter((t) => t.requestFrom === commander.id)
+  if (myInflightSpawns.length > 0 || myInflightTransports.length > 0) {
+    const lines: string[] = ['Inbound for you (do NOT re-request — wait for arrival):']
+    for (const s of myInflightSpawns) {
+      const min = Math.max(0, Math.round((s.deliverAt - Date.now()) / 60_000))
+      lines.push(`  - ${s.count} men from ${s.originName ?? 'depot'}, ETA ${min} min`)
+    }
+    for (const t of myInflightTransports) {
+      const min = Math.max(0, Math.round((t.deliverAt - Date.now()) / 60_000))
+      lines.push(`  - ${t.kind} for ${t.units} units from ${t.originName ?? 'depot'}, ETA ${min} min`)
+    }
+    const outstanding = outstandingFor(commander.id)
+    lines.push(`Outstanding requests: ${outstanding} / ${OUTSTANDING_CAP_VALUE}.`)
+    intelSummary += `\n\n${lines.join('\n')}`
   }
   if (memoryDigest) {
     intelSummary += `\n\n${memoryDigest}`
