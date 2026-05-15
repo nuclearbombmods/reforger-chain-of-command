@@ -1,0 +1,195 @@
+{
+  "id": "the-push",
+  "name": "The Push",
+  "factions": ["USSR"],
+  "map": {
+    "areaName": "Everon — eastern Le Moule sector",
+    "features": [
+      { "name": "Le Moule Bridge",     "type": "bridge",    "position": [1850, 42, 3120], "notes": "The only crossing of the river splitting the sector NW from SE. NATO holds the far bank." },
+      { "name": "Le Moule",            "type": "town",      "position": [1900, 50, 3050], "notes": "Small civilian settlement east of the bridge. Believed NATO-occupied." },
+      { "name": "Ridge 312",           "type": "ridge",     "position": [1750, 80, 3200], "notes": "Dominating high ground north of the bridge. Good observation; held by ours." },
+      { "name": "FOB Bear",            "type": "base",      "position": [1500, 40, 2800], "notes": "Battalion forward operating base. Petrov's domain. Motor pool, ammo, medical, helipad." },
+      { "name": "Pine Belt",           "type": "forest",    "position": [1700, 45, 3050], "notes": "Dense forest between FOB Bear and the river. Slows movement, blocks line of sight." },
+      { "name": "South Crossroad",     "type": "crossroad", "position": [1820, 42, 2950], "notes": "Junction south of the bridge. Truck routes converge here." },
+      { "name": "Hill 207",            "type": "hill",      "position": [1950, 70, 3000], "notes": "Lower ground south of Le Moule. Reznikov's screen position." },
+      { "name": "Division HQ",         "type": "base",      "position": [1300, 40, 2500], "notes": "Yakovlev's division HQ, well behind the line." }
+    ]
+  },
+  "commanders": [
+    {
+      "id": "yakovlev",
+      "name": "Gen. Yakovlev",
+      "rank": "general",
+      "faction": "USSR",
+      "unitId": "3rd-division",
+      "parent": null,
+      "subordinates": ["sokolov"],
+      "peers": [],
+      "persona": {
+        "aggression": 0, "informationCaution": 2, "chainTrust": 0,
+        "casualtyTolerance": -1, "tempo": -1,
+        "flavor": "Old-school division commander. Survived Afghanistan. Reads every OPORD line by line. Hates surprises from below. Believes battalion commanders should think like him — and approve only the plans that do."
+      }
+    },
+    {
+      "id": "sokolov",
+      "name": "Maj. Sokolov",
+      "rank": "battalion_co",
+      "faction": "USSR",
+      "unitId": "1st-bn",
+      "parent": "yakovlev",
+      "subordinates": ["ivanov", "reznikov", "petrov"],
+      "peers": [],
+      "persona": {
+        "aggression": -1, "informationCaution": 1, "chainTrust": 0,
+        "casualtyTolerance": -1, "tempo": -1,
+        "flavor": "Tired. Six months from rotation. Wants everyone home alive. Has to write OPORDs Yakovlev will sign off on — knows the old man's preferences by now."
+      }
+    },
+    {
+      "id": "petrov",
+      "name": "Lt. Petrov",
+      "rank": "base_co",
+      "faction": "USSR",
+      "unitId": "1st-bn-base",
+      "parent": "sokolov",
+      "subordinates": [],
+      "peers": ["ivanov", "reznikov"],
+      "persona": {
+        "aggression": -2, "informationCaution": 1, "chainTrust": 1,
+        "casualtyTolerance": -1, "tempo": -1,
+        "flavor": "Methodical quartermaster running FOB Bear. Hoards reserves. Wire-rim glasses, never raises his voice. Knows every truck's fuel state by heart. Also runs the helipad."
+      }
+    },
+    {
+      "id": "ivanov",
+      "name": "Cpt. Ivanov",
+      "rank": "company_co",
+      "faction": "USSR",
+      "unitId": "1st-co (assault)",
+      "parent": "sokolov",
+      "subordinates": ["kovalenko", "antonov"],
+      "peers": ["reznikov", "petrov"],
+      "persona": {
+        "aggression": 2, "informationCaution": -1, "chainTrust": 1,
+        "casualtyTolerance": 1, "tempo": 1,
+        "flavor": "Ambitious. Wants promotion. Pushes hard. Annoys Sokolov by overreaching."
+      }
+    },
+    {
+      "id": "reznikov",
+      "name": "Cpt. Reznikov",
+      "rank": "company_co",
+      "faction": "USSR",
+      "unitId": "2nd-co (screen)",
+      "parent": "sokolov",
+      "subordinates": ["yegorov", "pavlov"],
+      "peers": ["ivanov", "petrov"],
+      "persona": {
+        "aggression": 0, "informationCaution": 1, "chainTrust": 1,
+        "casualtyTolerance": 0, "tempo": -1,
+        "flavor": "Solid, by-the-book. Reliable. Holds the screen on Hill 207."
+      }
+    },
+    {
+      "id": "kovalenko",
+      "name": "Lt. Kovalenko",
+      "rank": "platoon_lead",
+      "faction": "USSR",
+      "unitId": "1st-co-1st-plt",
+      "parent": "ivanov",
+      "subordinates": ["vasiliev", "smirnov", "andreyev", "mikhailov"],
+      "peers": ["antonov"],
+      "persona": {
+        "aggression": 1, "informationCaution": 0, "chainTrust": 1,
+        "casualtyTolerance": 0, "tempo": 0,
+        "flavor": "Competent platoon leader. Translates Ivanov's aggression into something his squads can execute without dying."
+      },
+      "startPos": [1820, 42, 3050]
+    },
+    {
+      "id": "antonov",
+      "name": "Lt. Antonov",
+      "rank": "platoon_lead",
+      "faction": "USSR",
+      "unitId": "1st-co-2nd-plt",
+      "parent": "ivanov",
+      "subordinates": ["kozlov", "morozov", "novikov", "yegoryev"],
+      "peers": ["kovalenko"],
+      "persona": {
+        "aggression": 1, "informationCaution": 1, "chainTrust": 1,
+        "casualtyTolerance": -1, "tempo": 0,
+        "flavor": "Cautious but aggressive — the right combination for a flanking platoon."
+      },
+      "startPos": [1800, 42, 3000]
+    },
+    {
+      "id": "yegorov",
+      "name": "Lt. Yegorov",
+      "rank": "platoon_lead",
+      "faction": "USSR",
+      "unitId": "2nd-co-1st-plt",
+      "parent": "reznikov",
+      "subordinates": ["lebedev", "fedorov", "sokov", "volkov"],
+      "peers": ["pavlov"],
+      "persona": {
+        "aggression": -1, "informationCaution": 1, "chainTrust": 1,
+        "casualtyTolerance": -1, "tempo": -1,
+        "flavor": "Cautious platoon leader. Holds Hill 207 like it's his apartment lease. Knows the ridge better than anyone."
+      },
+      "startPos": [1950, 70, 3000]
+    },
+    {
+      "id": "pavlov",
+      "name": "Lt. Pavlov",
+      "rank": "platoon_lead",
+      "faction": "USSR",
+      "unitId": "2nd-co-2nd-plt",
+      "parent": "reznikov",
+      "subordinates": ["bryant", "russell", "murphy", "sanders"],
+      "peers": ["yegorov"],
+      "persona": {
+        "aggression": 0, "informationCaution": 1, "chainTrust": 1,
+        "casualtyTolerance": 0, "tempo": 0,
+        "flavor": "Reservist who came up through engineering. Likes fixed positions, hates moving."
+      },
+      "startPos": [1980, 65, 2960]
+    },
+
+    { "id": "vasiliev",   "name": "Sgt. Vasiliev",   "rank": "squad_lead", "faction": "USSR", "unitId": "1-1-1", "parent": "kovalenko", "subordinates": [], "peers": ["smirnov","andreyev","mikhailov"],
+      "persona": { "aggression": 1, "informationCaution": -1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 1, "flavor": "Eager. Third patrol. Wants to impress Kovalenko." }, "startPos": [1820, 42, 3050] },
+    { "id": "smirnov",    "name": "Sgt. Smirnov",    "rank": "squad_lead", "faction": "USSR", "unitId": "1-1-2", "parent": "kovalenko", "subordinates": [], "peers": ["vasiliev","andreyev","mikhailov"],
+      "persona": { "aggression": 0, "informationCaution": 1, "chainTrust": 0, "casualtyTolerance": -1, "tempo": 0, "flavor": "Old hand. Two tours. Doesn't say much." }, "startPos": [1810, 42, 3070] },
+    { "id": "andreyev",   "name": "Sgt. Andreyev",   "rank": "squad_lead", "faction": "USSR", "unitId": "1-1-3", "parent": "kovalenko", "subordinates": [], "peers": ["vasiliev","smirnov","mikhailov"],
+      "persona": { "aggression": 0, "informationCaution": 0, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 0, "flavor": "Steady. Likes his men. Hates volunteer assignments." }, "startPos": [1830, 42, 3060] },
+    { "id": "mikhailov",  "name": "Sgt. Mikhailov",  "rank": "squad_lead", "faction": "USSR", "unitId": "1-1-4", "parent": "kovalenko", "subordinates": [], "peers": ["vasiliev","smirnov","andreyev"],
+      "persona": { "aggression": 1, "informationCaution": 0, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 1, "flavor": "Fast and loud. Takes risks." }, "startPos": [1815, 42, 3055] },
+
+    { "id": "kozlov",     "name": "Sgt. Kozlov",     "rank": "squad_lead", "faction": "USSR", "unitId": "1-2-1", "parent": "antonov", "subordinates": [], "peers": ["morozov","novikov","yegoryev"],
+      "persona": { "aggression": 1, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": -1, "tempo": 0, "flavor": "Marksman background." }, "startPos": [1800, 42, 3000] },
+    { "id": "morozov",    "name": "Sgt. Morozov",    "rank": "squad_lead", "faction": "USSR", "unitId": "1-2-2", "parent": "antonov", "subordinates": [], "peers": ["kozlov","novikov","yegoryev"],
+      "persona": { "aggression": 0, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": -1, "flavor": "Methodical, ex-MG team." }, "startPos": [1795, 42, 3010] },
+    { "id": "novikov",    "name": "Sgt. Novikov",    "rank": "squad_lead", "faction": "USSR", "unitId": "1-2-3", "parent": "antonov", "subordinates": [], "peers": ["kozlov","morozov","yegoryev"],
+      "persona": { "aggression": 1, "informationCaution": -1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 1, "flavor": "Reckless. First combat command." }, "startPos": [1805, 42, 2995] },
+    { "id": "yegoryev",   "name": "Sgt. Yegoryev",   "rank": "squad_lead", "faction": "USSR", "unitId": "1-2-4", "parent": "antonov", "subordinates": [], "peers": ["kozlov","morozov","novikov"],
+      "persona": { "aggression": 0, "informationCaution": 0, "chainTrust": 0, "casualtyTolerance": 0, "tempo": 0, "flavor": "Cousin of Lt. Yegorov. Doesn't appreciate the comparison." }, "startPos": [1800, 42, 3005] },
+
+    { "id": "lebedev",    "name": "Sgt. Lebedev",    "rank": "squad_lead", "faction": "USSR", "unitId": "2-1-1", "parent": "yegorov", "subordinates": [], "peers": ["fedorov","sokov","volkov"],
+      "persona": { "aggression": -1, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": -1, "flavor": "Marksman. Patient." }, "startPos": [1950, 70, 3000] },
+    { "id": "fedorov",    "name": "Sgt. Fedorov",    "rank": "squad_lead", "faction": "USSR", "unitId": "2-1-2", "parent": "yegorov", "subordinates": [], "peers": ["lebedev","sokov","volkov"],
+      "persona": { "aggression": 0, "informationCaution": 0, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 0, "flavor": "Middle of the road. Reliable." }, "startPos": [1965, 68, 2990] },
+    { "id": "sokov",      "name": "Sgt. Sokov",      "rank": "squad_lead", "faction": "USSR", "unitId": "2-1-3", "parent": "yegorov", "subordinates": [], "peers": ["lebedev","fedorov","volkov"],
+      "persona": { "aggression": 1, "informationCaution": 1, "chainTrust": 0, "casualtyTolerance": -1, "tempo": 0, "flavor": "Newest squad leader; still proving himself to Yegorov." }, "startPos": [1955, 70, 2995] },
+    { "id": "volkov",     "name": "Sgt. Volkov",     "rank": "squad_lead", "faction": "USSR", "unitId": "2-1-4", "parent": "yegorov", "subordinates": [], "peers": ["lebedev","fedorov","sokov"],
+      "persona": { "aggression": 0, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": -1, "flavor": "Knows every animal track on Hill 207." }, "startPos": [1960, 72, 3005] },
+
+    { "id": "bryant",     "name": "Sgt. Bryant",     "rank": "squad_lead", "faction": "USSR", "unitId": "2-2-1", "parent": "pavlov", "subordinates": [], "peers": ["russell","murphy","sanders"],
+      "persona": { "aggression": 0, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 0, "flavor": "Steady." }, "startPos": [1980, 65, 2960] },
+    { "id": "russell",    "name": "Sgt. Russell",    "rank": "squad_lead", "faction": "USSR", "unitId": "2-2-2", "parent": "pavlov", "subordinates": [], "peers": ["bryant","murphy","sanders"],
+      "persona": { "aggression": -1, "informationCaution": 1, "chainTrust": 1, "casualtyTolerance": -1, "tempo": -1, "flavor": "Wants to make it home in one piece. Has a kid." }, "startPos": [1985, 65, 2965] },
+    { "id": "murphy",     "name": "Sgt. Murphy",     "rank": "squad_lead", "faction": "USSR", "unitId": "2-2-3", "parent": "pavlov", "subordinates": [], "peers": ["bryant","russell","sanders"],
+      "persona": { "aggression": 1, "informationCaution": 0, "chainTrust": 0, "casualtyTolerance": 1, "tempo": 1, "flavor": "Hot-headed. Pavlov rides him hard." }, "startPos": [1975, 65, 2955] },
+    { "id": "sanders",    "name": "Sgt. Sanders",    "rank": "squad_lead", "faction": "USSR", "unitId": "2-2-4", "parent": "pavlov", "subordinates": [], "peers": ["bryant","russell","murphy"],
+      "persona": { "aggression": 0, "informationCaution": 0, "chainTrust": 1, "casualtyTolerance": 0, "tempo": 0, "flavor": "Quiet. Good with rifles." }, "startPos": [1990, 65, 2960] }
+  ]
+}

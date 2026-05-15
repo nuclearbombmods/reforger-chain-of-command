@@ -1,0 +1,20 @@
+GameProject {
+ ID "AiBridge"
+ GUID "A1B12C0DEB1D6E22"
+ TITLE "AI Bridge"
+ Dependencies {
+  "58D0FB3206B6F859"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+  GameProjectConfig HEADLESS {
+  }
+  GameProjectConfig XBOX_ONE {
+  }
+  GameProjectConfig XBOX_SERIES {
+  }
+  GameProjectConfig PS4 {
+  }
+ }
+}

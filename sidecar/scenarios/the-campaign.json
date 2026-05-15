@@ -1,0 +1,43 @@
+{
+  "id": "the-campaign",
+  "name": "The Campaign — 60+ squads/side",
+  "factions": ["USSR", "US"],
+  "map": {
+    "areaName": "Everon — full island operation",
+    "features": [
+      { "name": "Le Moule Bridge",     "type": "bridge",  "position": [1850, 42, 3120], "notes": "Central crossing. Contested." },
+      { "name": "Le Moule",            "type": "town",    "position": [1900, 50, 3050], "notes": "Civilian settlement. Disputed." },
+      { "name": "Ridge 312",           "type": "ridge",   "position": [1750, 80, 3200], "notes": "Dominating high ground north of the bridge." },
+      { "name": "FOB Bear",            "type": "base",    "position": [1500, 40, 2800], "notes": "USSR battalion FOB. Motor pool, ammo, helipad." },
+      { "name": "Camp Eagle",          "type": "base",    "position": [2400, 45, 3500], "notes": "US battalion FOB. Motor pool, ammo, helipad." },
+      { "name": "Pine Belt",           "type": "forest",  "position": [1700, 45, 3050], "notes": "Dense forest. Slows movement." },
+      { "name": "South Crossroad",     "type": "crossroad","position": [1820, 42, 2950], "notes": "Truck routes converge here." },
+      { "name": "Hill 207",            "type": "hill",    "position": [1950, 70, 3000], "notes": "Lower ground south of Le Moule." },
+      { "name": "USSR Division HQ",    "type": "base",    "position": [1300, 40, 2500], "notes": "Yakovlev's division HQ." },
+      { "name": "US Division HQ",      "type": "base",    "position": [2700, 50, 3700], "notes": "US division HQ." }
+    ]
+  },
+  "commanders": [],
+  "generate": [
+    {
+      "factionKey": "USSR",
+      "generalName": "Gen. Yakovlev",
+      "battalionCoName": "Maj. Sokolov",
+      "baseCoName": "Lt. Petrov",
+      "companies": 3,
+      "platoonsPerCompany": 4,
+      "squadsPerPlatoon": 5,
+      "startPos": [1820, 42, 3050]
+    },
+    {
+      "factionKey": "US",
+      "generalName": "Gen. Walker",
+      "battalionCoName": "Maj. Brooks",
+      "baseCoName": "Lt. Reyes",
+      "companies": 3,
+      "platoonsPerCompany": 4,
+      "squadsPerPlatoon": 5,
+      "startPos": [2200, 45, 3300]
+    }
+  ]
+}

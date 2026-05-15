@@ -1,0 +1,14 @@
+GameProject {
+ ID "AiBridgeSmoke"
+ GUID "A1B12C0DEB1D6E11"
+ TITLE "AI Bridge Smoke Test"
+ Dependencies {
+  "58D0FB3206B6F859"
+ }
+ Configurations {
+  GameProjectConfig PC {
+  }
+  GameProjectConfig HEADLESS {
+  }
+ }
+}

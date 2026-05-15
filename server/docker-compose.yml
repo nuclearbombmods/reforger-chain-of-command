@@ -1,0 +1,59 @@
+services:
+  reforger:
+    image: sknnr/arma-reforger-server:latest
+    platform: linux/amd64
+    container_name: armyreforger-server
+    restart: unless-stopped
+
+    ports:
+      - "2001:2001/udp"     # game
+      - "17777:17777/udp"   # A2S query
+      - "19999:19999/tcp"   # RCON
+
+    environment:
+      SERVER_NAME: "ArmyReforger AI Dev"
+      ADMIN_PASSWORD: "admin"
+      RCON_PASSWORD: "changeme123"
+      MAX_PLAYERS: 8
+
+      # Default Conflict on Everon.
+      SCENARIO_ID: "{ECC61978EDCC2B5A}Missions/23_Campaign.conf"
+
+      GAME_PORT: 2001
+      A2S_PORT: 17777
+      RCON_PORT: 19999
+      # rcon.address is schema-required even though RCON is rarely used in dev.
+      RCON_ADDRESS: "0.0.0.0"
+
+      # BattlEye off for dev — blocks unsigned mods and complicates client connect.
+      # Turn back on for production.
+      BATTLEYE: "false"
+
+      # publicAddress is what the server advertises. Set to the Mac's LAN IP.
+      PUBLIC_ADDRESS: "192.168.4.45"
+
+      # -logStats 10000 emits perf telemetry every 10s (FPS, AI count, frame timing).
+      # -addons AiBridgeSmoke loads our local smoke-test mod (M0.T5).
+      # The mod is bind-mounted at /home/steam/reforger/workshop/AiBridgeSmoke
+      # which is one of the directories the entrypoint already scans (-addonsDir).
+      # M0.T5: temporarily dropping -addons AiBridgeSmoke to test whether the
+      # addon's mere presence in the workshop dir breaks boot vs. the active load.
+      ADDITIONAL_PARAMETERS: "-logStats 10000"
+
+    # Skip the SteamCMD update call from the upstream entrypoint — it segfaults
+    # under Rosetta on Apple Silicon. Server files are downloaded on the host
+    # via SteamCMD natively and bind-mounted in below.
+    command:
+      - bash
+      - -c
+      - |
+        sed '/^update$/d' /home/steam/entrypoint.sh > /tmp/run.sh && \
+        chmod +x /tmp/run.sh && \
+        exec /tmp/run.sh
+
+    volumes:
+      # Host-downloaded Reforger server files. SteamCMD on the Mac populates this.
+      - ./reforger-data:/home/steam/reforger
+      # Local mod addon (unpackaged source) for M0.T5 RestContext smoke test.
+      # Mounted into the workshop dir so the entrypoint's -addonsDir scan finds it.
+      - ./mods/AiBridgeSmoke:/home/steam/reforger/workshop/AiBridgeSmoke:ro

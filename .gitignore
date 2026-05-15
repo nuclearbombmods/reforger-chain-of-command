@@ -1,0 +1,51 @@
+# Reforger dedicated-server downloaded files (~10 GB, comes from SteamCMD on first boot)
+server/reforger-data/
+
+# Runtime state
+server/profile/
+
+# Workbench-built addon outputs. We DO commit resourceDatabase.rdb so consumers
+# can load the mod on a dedicated server without rebuilding via Workbench.
+# The `packed/` directory is the optional packed-addon output and is too large
+# to ship — consumers can repack via Workbench if they want a .pak.
+server/mods/AiBridge/packed/
+
+# Node
+node_modules/
+**/node_modules/
+
+# Logs
+*.log
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Packaged archives — regenerate from source any time
+AiBridge-source.zip
+AiBridge-source.tar.gz
+
+# Sidecar runtime caches (Phase 3/4)
+.tts-cache/
+.portraits/
+sidecar/.tts-cache/
+sidecar/.portraits/
+
+# Sidecar persistence snapshots (AIBRIDGE_PERSIST / AIBRIDGE_CAMPAIGN_PERSIST targets)
+state/
+*.state.json
+campaign-*.json
+session-*.json
+
+# API doc extraction scratch
+_reforger-api/
+
+# Secrets
+.env
+.env.local
+*.pem
